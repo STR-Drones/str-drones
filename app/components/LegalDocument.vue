@@ -41,17 +41,27 @@ const props = defineProps<{
 const route = useRoute()
 const { t, locale } = useI18n()
 
-const basePath = `/${props.document}`
+const localePath = useLocalePath()
+const basePath = computed(() => localePath(`/${props.document}`))
 const versionParam = computed(() => (route.params.version as string | undefined) || undefined)
 
+// Versiones de una carpeta, sin entrar en subcarpetas (las traducciones viven en <documento>/<idioma>/)
+const listVersions = async (prefix: string) => {
+  const rows = await queryCollection('legal')
+    .where('path', 'LIKE', `${prefix}%`)
+    .select('path', 'title', 'version', 'effectiveDate')
+    .order('version', 'DESC')
+    .all()
+  return rows.filter(r => !r.path.slice(prefix.length).includes('/'))
+}
+
 const { data: versions } = await useAsyncData(
-  `legal-versions-${props.document}`,
+  () => `legal-versions-${props.document}-${locale.value}`,
   async () => {
-    const rows = await queryCollection('legal')
-      .where('path', 'LIKE', `/legal/${props.document}/%`)
-      .select('path', 'title', 'version', 'effectiveDate')
-      .order('version', 'DESC')
-      .all()
+    const base = `/legal/${props.document}/`
+    // Traducción si existe (content/legal/<documento>/en/vN.md); si no, el original en castellano
+    let rows = locale.value === 'es' ? [] : await listVersions(`${base}${locale.value}/`)
+    if (!rows.length) rows = await listVersions(base)
     return rows.map(r => ({ ...r, slug: r.path.split('/').pop()! }))
   },
   { default: () => [] },
@@ -68,7 +78,7 @@ if (!current.value) {
 }
 
 const { data: page } = await useAsyncData(
-  () => `legal-${props.document}-${current.value?.slug}`,
+  () => `legal-${current.value?.path}`,
   () => current.value ? queryCollection('legal').path(current.value.path).first() : Promise.resolve(null),
 )
 
