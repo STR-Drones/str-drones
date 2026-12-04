@@ -99,7 +99,10 @@ watch(() => route.fullPath, () => { if (dropdown.value) dropdown.value.open = fa
 
 const formatDate = (date: string) =>
   new Intl.DateTimeFormat(locale.value === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
-    .format(new Date(`${date}T12:00:00`))
+    .formatToParts(new Date(`${date}T12:00:00`))
+    .filter(p => p.type !== 'literal') // «11 noviembre 2026», sin «de»
+    .map(p => p.value)
+    .join(' ')
 </script>
 
 <style lang="scss" scoped>
