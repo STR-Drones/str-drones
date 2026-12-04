@@ -3,7 +3,7 @@
     <div class="legal-meta font-mono text-sm uppercase tracking-wide">
       <span>
         {{ t('legal.version', { n: current.version }) }}
-        <template v-if="current.effectiveDate"> · {{ periodLabel(current) }}</template>
+        <template v-if="current.effectiveDate"> · {{ formatDate(current.effectiveDate) }}</template>
       </span>
 
       <details v-if="versions.length > 1" ref="dropdown" class="legal-versions">
@@ -100,15 +100,6 @@ watch(() => route.fullPath, () => { if (dropdown.value) dropdown.value.open = fa
 const formatDate = (date: string) =>
   new Intl.DateTimeFormat(locale.value === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
     .format(new Date(`${date}T12:00:00`))
-
-type Version = (typeof versions.value)[number]
-const periodLabel = (v: Version) => {
-  const idx = versions.value.indexOf(v)
-  const next = versions.value[idx - 1] // la lista va de más reciente a más antigua
-  return next?.effectiveDate
-    ? t('legal.inForceBetween', { from: formatDate(v.effectiveDate!), to: formatDate(next.effectiveDate) })
-    : t('legal.inForceSince', { date: formatDate(v.effectiveDate!) })
-}
 </script>
 
 <style lang="scss" scoped>
