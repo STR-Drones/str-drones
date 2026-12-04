@@ -3,7 +3,7 @@
     <div class="legal-meta font-mono text-sm uppercase tracking-wide">
       <span>
         {{ t('legal.version', { n: current.version }) }}
-        <template v-if="current.effectiveDate"> · {{ periodLabel(current) }}</template>
+        <template v-if="current.effectiveDate"> · {{ formatDate(current.effectiveDate) }}</template>
       </span>
 
       <details v-if="versions.length > 1" ref="dropdown" class="legal-versions">
@@ -41,17 +41,27 @@ const props = defineProps<{
 const route = useRoute()
 const { t, locale } = useI18n()
 
-const basePath = `/${props.document}`
+const localePath = useLocalePath()
+const basePath = computed(() => localePath(`/${props.document}`))
 const versionParam = computed(() => (route.params.version as string | undefined) || undefined)
 
+// Versiones de una carpeta, sin entrar en subcarpetas (las traducciones viven en <documento>/<idioma>/)
+const listVersions = async (prefix: string) => {
+  const rows = await queryCollection('legal')
+    .where('path', 'LIKE', `${prefix}%`)
+    .select('path', 'title', 'version', 'effectiveDate')
+    .order('version', 'DESC')
+    .all()
+  return rows.filter(r => !r.path.slice(prefix.length).includes('/'))
+}
+
 const { data: versions } = await useAsyncData(
-  `legal-versions-${props.document}`,
+  () => `legal-versions-${props.document}-${locale.value}`,
   async () => {
-    const rows = await queryCollection('legal')
-      .where('path', 'LIKE', `/legal/${props.document}/%`)
-      .select('path', 'title', 'version', 'effectiveDate')
-      .order('version', 'DESC')
-      .all()
+    const base = `/legal/${props.document}/`
+    // Traducción si existe (content/legal/<documento>/en/vN.md); si no, el original en castellano
+    let rows = locale.value === 'es' ? [] : await listVersions(`${base}${locale.value}/`)
+    if (!rows.length) rows = await listVersions(base)
     return rows.map(r => ({ ...r, slug: r.path.split('/').pop()! }))
   },
   { default: () => [] },
@@ -68,7 +78,7 @@ if (!current.value) {
 }
 
 const { data: page } = await useAsyncData(
-  () => `legal-${props.document}-${current.value?.slug}`,
+  () => `legal-${current.value?.path}`,
   () => current.value ? queryCollection('legal').path(current.value.path).first() : Promise.resolve(null),
 )
 
@@ -89,16 +99,10 @@ watch(() => route.fullPath, () => { if (dropdown.value) dropdown.value.open = fa
 
 const formatDate = (date: string) =>
   new Intl.DateTimeFormat(locale.value === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
-    .format(new Date(`${date}T12:00:00`))
-
-type Version = (typeof versions.value)[number]
-const periodLabel = (v: Version) => {
-  const idx = versions.value.indexOf(v)
-  const next = versions.value[idx - 1] // la lista va de más reciente a más antigua
-  return next?.effectiveDate
-    ? t('legal.inForceBetween', { from: formatDate(v.effectiveDate!), to: formatDate(next.effectiveDate) })
-    : t('legal.inForceSince', { date: formatDate(v.effectiveDate!) })
-}
+    .formatToParts(new Date(`${date}T12:00:00`))
+    .filter(p => p.type !== 'literal') // «11 noviembre 2026», sin «de»
+    .map(p => p.value)
+    .join(' ')
 </script>
 
 <style lang="scss" scoped>
