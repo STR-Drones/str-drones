@@ -50,9 +50,11 @@ const listVersions = async (prefix: string) => {
   const rows = await queryCollection('legal')
     .where('path', 'LIKE', `${prefix}%`)
     .select('path', 'title', 'version', 'effectiveDate')
-    .order('version', 'DESC')
     .all()
-  return rows.filter(r => !r.path.slice(prefix.length).includes('/'))
+  // Por nombre de archivo (vN) y no por `version`, que puede ser un mes: «Diciembre» iría detrás de «Noviembre»
+  return rows
+    .filter(r => !r.path.slice(prefix.length).includes('/'))
+    .sort((a, b) => b.path.localeCompare(a.path, 'en', { numeric: true }))
 }
 
 const { data: versions } = await useAsyncData(
@@ -104,6 +106,8 @@ const formatDate = (date: string) =>
     .map(p => p.value)
     .join(' ')
 </script>
+
+<style lang="scss" src="~/assets/css/slug-page.scss"></style>
 
 <style lang="scss" scoped>
 .legal-meta {
@@ -162,5 +166,11 @@ const formatDate = (date: string) =>
   background: var(--color-primary);
 
   a { text-decoration: underline; }
+}
+
+/* Listas a), b)… e i), ii)… de documentos que citan sus apartados por letra */
+.legal-document {
+  :deep(.lettered > ol) { list-style: lower-alpha; }
+  :deep(.lettered > ol ol), :deep(.roman > ol) { list-style: lower-roman; }
 }
 </style>
