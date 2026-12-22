@@ -50,9 +50,11 @@ const listVersions = async (prefix: string) => {
   const rows = await queryCollection('legal')
     .where('path', 'LIKE', `${prefix}%`)
     .select('path', 'title', 'version', 'effectiveDate')
-    .order('version', 'DESC')
     .all()
-  return rows.filter(r => !r.path.slice(prefix.length).includes('/'))
+  // Por nombre de archivo (vN) y no por `version`, que puede ser un mes: «Diciembre» iría detrás de «Noviembre»
+  return rows
+    .filter(r => !r.path.slice(prefix.length).includes('/'))
+    .sort((a, b) => b.path.localeCompare(a.path, 'en', { numeric: true }))
 }
 
 const { data: versions } = await useAsyncData(
