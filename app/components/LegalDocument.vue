@@ -105,6 +105,8 @@ const formatDate = (date: string) =>
     .join(' ')
 </script>
 
+<style lang="scss" src="~/assets/css/slug-page.scss"></style>
+
 <style lang="scss" scoped>
 .legal-meta {
   display: flex;
@@ -162,5 +164,11 @@ const formatDate = (date: string) =>
   background: var(--color-primary);
 
   a { text-decoration: underline; }
+}
+
+/* Listas a), b)… e i), ii)… de documentos que citan sus apartados por letra */
+.legal-document {
+  :deep(.lettered > ol) { list-style: lower-alpha; }
+  :deep(.lettered > ol ol), :deep(.roman > ol) { list-style: lower-roman; }
 }
 </style>

@@ -13,7 +13,7 @@
       <div class="nav-expanded w-full max-w-(--nav-max-width) mx-auto bg-background border border-gray-light flex flex-col p-3" v-show="showNav" @click="showNav = false">
         <div class="menu-main text-md py-(--sm) flex flex-col gap-1">
           <nuxt-link class="link text-lg" to="/blog">Blog</nuxt-link>
-          <nuxt-link class="link text-lg" to="/thermal-flight-configuration-dji">Configuración de vuelo térmico (DJI)</nuxt-link>
+          <nuxt-link class="link text-lg" :to="localePath('/thermal-flight-configuration-dji')">Configuración de vuelo térmico (DJI)</nuxt-link>
         </div>
         <div class="grid md:grid-cols-3 gap-3 w-full items-baseline mt-2">
           <div class="flex flex-col gap-1">
@@ -28,8 +28,8 @@
           </div>
           <div class="flex flex-col gap-1">
             <div class="bg-gray-light w-full px-2 mb-2 font-mono leading-wider">LEGAL</div>
-            <nuxt-link to="/terms-and-conditions" class="text-md link">Términos y condiciones generales</nuxt-link>
-            <nuxt-link to="/terms-specific" class="text-md link">Términos y condiciones particulares</nuxt-link>
+            <nuxt-link :to="localePath('/terms-and-conditions')" class="text-md link">Términos y condiciones generales</nuxt-link>
+            <nuxt-link :to="localePath('/terms-specific')" class="text-md link">Términos y condiciones particulares</nuxt-link>
           </div>
         </div>
       </div>
@@ -39,6 +39,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+const localePath = useLocalePath()
 const showNav = ref(false)
 
 const toggleNav = () => {

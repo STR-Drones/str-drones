@@ -21,6 +21,10 @@ export default defineNuxtConfig({
     defaultLocale: 'es',
     trailingSlash: false,
   },
+  sitemap: {
+    // Ruta con [[version]]: el módulo no la descubre sola
+    urls: [{ loc: '/thermal-flight-configuration-dji', _i18nTransform: true }],
+  },
   seo: {
     fallbackTitle: 'Inspección solar con drones',
     meta: {
